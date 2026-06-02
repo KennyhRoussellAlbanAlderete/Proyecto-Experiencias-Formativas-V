@@ -1,0 +1,5 @@
+package com.cinema.system.service;
+
+public class SaleService {
+
+}

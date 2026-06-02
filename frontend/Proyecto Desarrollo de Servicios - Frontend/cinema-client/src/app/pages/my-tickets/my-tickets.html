@@ -1,0 +1,125 @@
+<app-navbar></app-navbar>
+
+<div class="page-wrapper">
+  <div class="section">
+
+    <div class="section-header">
+      <div class="section-title">
+        <i class="ti ti-ticket"></i> Mis Boletos
+      </div>
+      <a routerLink="/home" class="btn btn-outline">
+        <i class="ti ti-plus"></i> Comprar más
+      </a>
+    </div>
+
+    <!-- ALERTA -->
+    <div *ngIf="alertMessage"
+         class="alert"
+         [ngClass]="'alert-' + alertType">
+      {{ alertMessage }}
+    </div>
+
+    <!-- LOADING -->
+    <div *ngIf="loading" class="empty-state">
+      <i class="ti ti-loader"></i>
+      <p>Cargando boletos...</p>
+    </div>
+
+    <!-- ACTIVOS -->
+    <div *ngIf="!loading">
+      <h3 style="font-size:1rem; color:var(--text-muted);
+                 margin-bottom:14px; display:flex;
+                 align-items:center; gap:8px">
+        <i class="ti ti-circle-check"
+           style="color:#4caf7d"></i>
+        Boletos Activos ({{ activeTickets.length }})
+      </h3>
+
+      <div class="tickets-list" style="margin-bottom:30px">
+        <div class="ticket-card"
+             *ngFor="let ticket of activeTickets">
+          <div class="ticket-accent"></div>
+          <div class="ticket-body">
+            <div>
+              <div class="ticket-movie">{{ ticket.movieTitle }}</div>
+              <div class="ticket-detail">
+                <span>
+                  <i class="ti ti-building"></i> {{ ticket.room }}
+                </span>
+                <span>
+                  <i class="ti ti-calendar"></i> {{ ticket.showDate }}
+                </span>
+                <span>
+                  <i class="ti ti-clock"></i> {{ ticket.showTime }}
+                </span>
+              </div>
+            </div>
+            <div class="ticket-right">
+              <div class="ticket-seat">{{ ticket.seat }}</div>
+              <div class="ticket-price">S/ {{ ticket.price }}</div>
+              <button class="btn btn-danger btn-sm"
+                      style="margin-top:8px"
+                      (click)="cancelTicket(ticket.id)">
+                <i class="ti ti-ban"></i> Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="activeTickets.length === 0" class="empty-state">
+          <i class="ti ti-ticket-off"></i>
+          <p>No tienes boletos activos</p>
+          <a routerLink="/home" class="btn btn-primary">
+            <i class="ti ti-ticket"></i> Comprar boletos
+          </a>
+        </div>
+      </div>
+
+      <!-- CANCELADOS -->
+      <h3 style="font-size:1rem; color:var(--text-muted);
+                 margin-bottom:14px; display:flex;
+                 align-items:center; gap:8px"
+          *ngIf="cancelledTickets.length > 0">
+        <i class="ti ti-circle-x"
+           style="color:var(--primary)"></i>
+        Boletos Cancelados ({{ cancelledTickets.length }})
+      </h3>
+
+      <div class="tickets-list"
+           *ngIf="cancelledTickets.length > 0">
+        <div class="ticket-card"
+             *ngFor="let ticket of cancelledTickets">
+          <div class="ticket-accent cancelled"></div>
+          <div class="ticket-body"
+               style="opacity:0.6">
+            <div>
+              <div class="ticket-movie">{{ ticket.movieTitle }}</div>
+              <div class="ticket-detail">
+                <span>
+                  <i class="ti ti-building"></i> {{ ticket.room }}
+                </span>
+                <span>
+                  <i class="ti ti-calendar"></i> {{ ticket.showDate }}
+                </span>
+                <span>
+                  <i class="ti ti-clock"></i> {{ ticket.showTime }}
+                </span>
+              </div>
+            </div>
+            <div class="ticket-right">
+              <div class="ticket-seat"
+                   style="color:var(--text-muted)">
+                {{ ticket.seat }}
+              </div>
+              <div class="ticket-price">S/ {{ ticket.price }}</div>
+              <span class="badge badge-danger"
+                    style="margin-top:8px">
+                CANCELADO
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

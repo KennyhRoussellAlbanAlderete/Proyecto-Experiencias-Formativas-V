@@ -1,0 +1,22 @@
+# Spring Boot
+target/
+*.log
+*.class
+
+# Angular
+node_modules/
+dist/
+.angular/
+
+# IDEs
+.idea/
+.vscode/
+.settings/
+.project
+.classpath
+
+# Windows
+Thumbs.db
+
+# Mac
+.DS_Store

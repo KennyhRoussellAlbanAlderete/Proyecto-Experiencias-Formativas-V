@@ -1,0 +1,5 @@
+package com.cinema.system;
+
+public class CorsConfig {
+
+}

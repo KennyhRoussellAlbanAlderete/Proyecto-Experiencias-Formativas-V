@@ -1,0 +1,180 @@
+<app-navbar></app-navbar>
+
+<div class="page-wrapper">
+  <div class="section">
+    <!-- PERFIL HEADER -->
+    <div style="background:var(--gray2); border-radius:10px; padding:30px; border:1px solid var(--gray3); display:flex; align-items:center; gap:24px; margin-bottom:24px">
+      <div style="width:80px; height:80px; background:var(--primary); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:2rem; font-weight:700; color:white; flex-shrink:0">
+        {{ avatar }}
+      </div>
+      <div style="flex:1">
+        <h2 style="font-size:1.5rem; font-weight:700; margin-bottom:4px">
+          {{ username }}
+        </h2>
+        <span class="badge badge-info">{{ role }}</span>
+      </div>
+      <button class="btn btn-danger" (click)="logout()">
+        <i class="ti ti-logout"></i> Cerrar Sesión
+      </button>
+    </div>
+
+    <!-- STATS -->
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px">
+      <div style="background:var(--gray2); border-radius:10px; padding:18px; border:1px solid var(--gray3); border-left:3px solid var(--primary)">
+        <div style="display:flex; align-items:center; gap:12px">
+          <i class="ti ti-receipt" style="font-size:1.8rem; color:var(--primary)"></i>
+          <div>
+            <div style="font-size:1.6rem; font-weight:700"> {{ totalSales }} </div>
+            <div style="color:var(--text-muted); font-size:0.78rem"> Total Compras </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:var(--gray2); border-radius:10px; padding:18px; border:1px solid var(--gray3); border-left:3px solid #4caf7d">
+        <div style="display:flex; align-items:center; gap:12px">
+          <i class="ti ti-ticket" style="font-size:1.8rem; color:#4caf7d"></i>
+          <div>
+            <div style="font-size:1.6rem; font-weight:700"> {{ totalTickets }} </div>
+            <div style="color:var(--text-muted); font-size:0.78rem"> Boletos Comprados </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:var(--gray2); border-radius:10px; padding:18px; border:1px solid var(--gray3); border-left:3px solid var(--silver)">
+        <div style="display:flex; align-items:center; gap:12px">
+          <i class="ti ti-shopping-cart" style="font-size:1.8rem; color:var(--silver)"></i>
+          <div>
+            <div style="font-size:1.6rem; font-weight:700"> {{ totalOrders }} </div>
+            <div style="color:var(--text-muted); font-size:0.78rem"> Con Dulcería </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:var(--gray2); border-radius:10px; padding:18px; border:1px solid var(--gray3); border-left:3px solid #ffc107">
+        <div style="display:flex; align-items:center; gap:12px">
+          <i class="ti ti-cash" style="font-size:1.8rem; color:#ffc107"></i>
+          <div>
+            <div style="font-size:1.6rem; font-weight:700"> S/ {{ totalSpent.toFixed(2) }} </div>
+            <div style="color:var(--text-muted); font-size:0.78rem"> Total Gastado </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- HISTORIAL DE COMPRAS -->
+    <div style="background:var(--gray2); border-radius:10px; border:1px solid var(--gray3); overflow:hidden">
+      <!-- HEADER -->
+      <div style="padding:16px 20px; border-bottom:1px solid var(--gray3); background:var(--gray1); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px">
+        <h3 style="font-size:0.95rem; font-weight:600; display:flex; align-items:center; gap:8px">
+          <i class="ti ti-history" style="color:var(--primary)"></i> Historial de Compras
+        </h3>
+        <!-- FILTROS -->
+        <div style="display:flex; gap:8px">
+          <button *ngFor="let f of [
+            {key:'TODOS', label:'Todos', icon:'ti-list'},
+            {key:'TICKET', label:'Boletos', icon:'ti-ticket'},
+            {key:'SNACK', label:'Dulcería', icon:'ti-shopping-cart'},
+            {key:'MIXED', label:'Mixtas', icon:'ti-receipt'}
+          ]" 
+          class="btn btn-sm" 
+          [ngClass]="selectedFilter === f.key ? 'btn-primary' : 'btn-outline'" 
+          (click)="selectedFilter = f.key">
+            <i class="ti" [ngClass]="f.icon"></i> {{ f.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- LOADING -->
+      <div *ngIf="loading" style="text-align:center; padding:40px; color:var(--text-muted)">
+        <i class="ti ti-loader" style="font-size:2rem; display:block; margin-bottom:8px"></i> Cargando historial...
+      </div>
+
+      <!-- LISTA DE VENTAS -->
+      <div *ngIf="!loading" style="padding:16px">
+        <div *ngFor="let sale of filteredSales" style="background:var(--gray3); border-radius:10px; margin-bottom:10px; overflow:hidden; border:1px solid var(--gray4)">
+          
+          <!-- CABECERA CLICKEABLE -->
+          <div (click)="toggleSale(sale.id)" style="padding:16px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; transition:background 0.2s" [style.background]="isSaleExpanded(sale.id) ? 'rgba(227,0,27,0.1)' : 'transparent'">
+            <div style="display:flex; align-items:center; gap:14px">
+              <div style="width:42px; height:42px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1.4rem; flex-shrink:0" [style.background]="sale.saleType === 'TICKET' ? 'rgba(23,162,184,0.15)' : sale.saleType === 'SNACK' ? 'rgba(255,193,7,0.15)' : 'rgba(227,0,27,0.15)'">
+                {{ getSaleIcon(sale.saleType) }}
+              </div>
+              <div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap">
+                  <span style="font-weight:600; font-size:0.92rem"> Compra #{{ sale.id }} </span>
+                  <span class="badge" [ngClass]="getSaleTypeBadge(sale.saleType)"> {{ sale.saleType }} </span>
+                  <span class="badge" [ngClass]="getStatusBadge(sale.status)"> {{ sale.status }} </span>
+                </div>
+                <div style="color:var(--text-muted); font-size:0.75rem; margin-top:4px; display:flex; gap:12px">
+                  <span> <i class="ti ti-calendar"></i> {{ sale.createdAt | date:'dd/MM/yyyy HH:mm' }} </span>
+                  <span *ngIf="sale.tickets && sale.tickets.length > 0"> <i class="ti ti-ticket"></i> {{ sale.tickets.length }} boleto(s) </span>
+                  <span *ngIf="sale.snacks && sale.snacks.length > 0"> <i class="ti ti-shopping-cart"></i> Dulcería incluida </span>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:16px">
+              <div style="text-align:right">
+                <div style="font-size:1.2rem; font-weight:700; color:var(--primary)"> S/ {{ sale.total }} </div>
+              </div>
+              <i class="ti" style="font-size:1.2rem; color:var(--text-muted); transition:transform 0.3s" [ngClass]="isSaleExpanded(sale.id) ? 'ti-chevron-up' : 'ti-chevron-down'"></i>
+            </div>
+          </div>
+
+          <!-- DETALLE EXPANDIBLE -->
+          <div *ngIf="isSaleExpanded(sale.id)" style="border-top:1px solid var(--gray4)">
+            <!-- BOLETOS -->
+            <div *ngIf="sale.tickets && sale.tickets.length > 0" style="padding:14px 16px" [style.border-bottom]="sale.snacks && sale.snacks.length > 0 ? '1px solid var(--gray4)' : 'none'">
+              <div style="font-size:0.78rem; font-weight:600; color:var(--silver); margin-bottom:10px; display:flex; align-items:center; gap:6px">
+                <i class="ti ti-ticket"></i> Boletos ({{ sale.tickets.length }})
+              </div>
+              <div *ngFor="let ticket of sale.tickets" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:var(--gray4); border-radius:7px; margin-bottom:6px">
+                <div>
+                  <div style="font-size:0.88rem; font-weight:600"> {{ ticket.movieTitle }} </div>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px">
+                    <i class="ti ti-building"></i> {{ ticket.room }} | <i class="ti ti-calendar"></i> {{ ticket.showDate }} {{ ticket.showTime }} | <i class="ti ti-armchair"></i> Asiento <strong>{{ ticket.seat }}</strong>
+                  </div>
+                </div>
+                <span style="color:var(--primary); font-weight:700; font-size:0.9rem; flex-shrink:0"> S/ {{ ticket.price }} </span>
+              </div>
+            </div>
+
+            <!-- DULCERÍA -->
+            <div *ngIf="sale.snacks && sale.snacks.length > 0" style="padding:14px 16px">
+              <div style="font-size:0.78rem; font-weight:600; color:var(--silver); margin-bottom:10px; display:flex; align-items:center; gap:6px">
+                <i class="ti ti-shopping-cart"></i> Dulcería
+              </div>
+              <div *ngFor="let snack of sale.snacks">
+                <div *ngIf="snack.items && snack.items.length > 0">
+                  <div *ngFor="let item of snack.items" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:var(--gray4); border-radius:7px; margin-bottom:6px">
+                    <div style="display:flex; align-items:center; gap:10px">
+                      <span style="font-size:1.2rem">🍿</span>
+                      <div>
+                        <div style="font-size:0.88rem; font-weight:600"> {{ item.productName }} </div>
+                        <div style="font-size:0.75rem; color:var(--text-muted)"> {{ item.quantity }} x S/ {{ item.unitPrice }} </div>
+                      </div>
+                    </div>
+                    <span style="color:var(--silver); font-weight:600; font-size:0.88rem; flex-shrink:0"> S/ {{ item.subtotal }} </span>
+                  </div>
+                </div>
+                <div *ngIf="!snack.items || snack.items.length === 0" style="display:flex; justify-content:space-between; padding:8px 10px; background:var(--gray4); border-radius:7px">
+                  <span style="font-size:0.85rem"> Orden #{{ snack.snackOrderId }} </span>
+                  <span style="color:var(--silver); font-weight:600"> S/ {{ snack.total }} </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- EMPTY STATE -->
+      <div *ngIf="!loading && filteredSales.length === 0" style="text-align:center; padding:40px; color:var(--text-muted)">
+        <i class="ti ti-history" style="font-size:2rem; display:block; margin-bottom:8px"></i>
+        <p>No hay compras registradas</p>
+        <a routerLink="/home" class="btn btn-primary" style="margin-top:10px; display:inline-flex; align-items:center; gap:8px">
+          <i class="ti ti-ticket"></i> Ver cartelera
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>

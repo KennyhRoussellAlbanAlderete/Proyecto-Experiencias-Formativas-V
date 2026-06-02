@@ -1,0 +1,382 @@
+<app-navbar></app-navbar>
+
+<div class="page-wrapper">
+  <div class="section" *ngIf="showing">
+
+    <!-- HEADER -->
+    <div class="section-header">
+      <div class="section-title">
+        <i class="ti ti-ticket"></i> Comprar Boletos
+      </div>
+      <a routerLink="/home" class="btn btn-outline">
+        <i class="ti ti-arrow-left"></i> Volver
+      </a>
+    </div>
+
+    <!-- STEPS -->
+    <div style="display:flex; gap:0; margin-bottom:28px;
+                background:var(--gray2); border-radius:10px;
+                border:1px solid var(--gray3); overflow:hidden">
+      <div *ngFor="let s of [
+             {n:1, label:'Asientos', icon:'ti-armchair'},
+             {n:2, label:'Dulcería', icon:'ti-shopping-cart'},
+             {n:3, label:'Confirmar', icon:'ti-check'}
+           ]"
+           style="flex:1; padding:14px; text-align:center;
+                  font-size:0.85rem; font-weight:600;
+                  display:flex; align-items:center;
+                  justify-content:center; gap:8px;
+                  border-right:1px solid var(--gray3)"
+           [style.background]="step === s.n
+             ? 'rgba(227,0,27,0.15)' :
+             step > s.n ? 'rgba(40,167,69,0.1)' : 'transparent'"
+           [style.color]="step === s.n ? 'var(--primary)' :
+             step > s.n ? '#4caf7d' : 'var(--text-muted)'">
+        <i class="ti" [ngClass]="step > s.n
+          ? 'ti-circle-check' : s.icon"></i>
+        {{ s.n }}. {{ s.label }}
+      </div>
+    </div>
+
+    <!-- ALERTA -->
+    <div *ngIf="alertMessage"
+         class="alert"
+         [ngClass]="'alert-' + alertType">
+      {{ alertMessage }}
+    </div>
+
+    <!-- CONTADOR -->
+    <div *ngIf="timerStarted && step < 3"
+         style="background:var(--gray2); border-radius:10px;
+                padding:14px 20px; border:1px solid var(--gray3);
+                margin-bottom:20px; display:flex;
+                align-items:center; gap:12px">
+      <i class="ti ti-clock" style="font-size:1.4rem"
+         [style.color]="timerColor"></i>
+      <span style="color:var(--text-muted); font-size:0.88rem">
+        Tiempo restante:
+      </span>
+      <span style="font-size:1.2rem; font-weight:700"
+            [style.color]="timerColor">
+        {{ timerMinutes }}:{{ timerSeconds }}
+      </span>
+    </div>
+
+    <!-- ===== PASO 1: ASIENTOS ===== -->
+    <div *ngIf="step === 1">
+      <div style="display:grid; grid-template-columns:1fr 300px;
+                  gap:24px">
+        <div>
+          <div style="background:var(--gray2); border-radius:10px;
+                      border:1px solid var(--gray3); overflow:hidden">
+            <div style="padding:16px 20px;
+                        border-bottom:1px solid var(--gray3);
+                        background:var(--gray1)">
+              <h3 style="font-size:1rem; margin-bottom:6px">
+                {{ showing.movieTitle }}
+              </h3>
+              <div style="display:flex; gap:14px;
+                          color:var(--text-muted); font-size:0.82rem">
+                <span>
+                  <i class="ti ti-building"></i> {{ showing.room }}
+                </span>
+                <span>
+                  <i class="ti ti-calendar"></i> {{ showing.showDate }}
+                </span>
+                <span>
+                  <i class="ti ti-clock"></i> {{ showing.showTime }}
+                </span>
+              </div>
+            </div>
+
+            <div style="text-align:center; padding:20px">
+              <div style="background:linear-gradient(180deg,
+                            rgba(227,0,27,0.3), transparent);
+                          border-radius:6px 6px 0 0; padding:6px;
+                          margin:0 40px 16px;
+                          color:var(--text-muted); font-size:0.72rem;
+                          letter-spacing:2px">
+                PANTALLA
+              </div>
+
+              <div class="seat-grid">
+                <div class="seat-row" *ngFor="let row of rows">
+                  <div class="seat-row-label">{{ row }}</div>
+                  <div *ngFor="let col of cols"
+                       class="seat"
+                       [ngClass]="getSeatClass(getSeatId(row, col))"
+                       [title]="isOccupied(getSeatId(row, col))
+                         ? 'Ocupado' : getSeatId(row, col)"
+                       (click)="toggleSeat(getSeatId(row, col))">
+                    {{ col }}
+                  </div>
+                </div>
+              </div>
+
+              <div class="seat-legend">
+                <div class="legend-item">
+                  <div class="legend-box"
+                       style="background:var(--gray3);
+                              border:1px solid var(--gray4)"></div>
+                  Disponible
+                </div>
+                <div class="legend-item">
+                  <div class="legend-box"
+                       style="background:var(--primary)"></div>
+                  Seleccionado
+                </div>
+                <div class="legend-item">
+                  <div class="legend-box"
+                       style="background:var(--gray4);
+                              opacity:0.4"></div>
+                  Ocupado
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RESUMEN PASO 1 -->
+        <div>
+          <div class="cart-panel">
+            <div class="cart-title">
+              <i class="ti ti-armchair"></i> Asientos
+            </div>
+
+            <div *ngFor="let seat of selectedSeats"
+                 class="cart-item">
+              <span class="cart-item-name">Asiento {{ seat }}</span>
+              <span class="cart-item-price">
+                S/ {{ showing.price }}
+              </span>
+            </div>
+
+            <div *ngIf="selectedSeats.length === 0"
+                 style="text-align:center; color:var(--text-muted);
+                        padding:16px; font-size:0.85rem">
+              Selecciona tus asientos
+            </div>
+
+            <div class="cart-total" *ngIf="selectedSeats.length > 0">
+              <span>Subtotal</span>
+              <span class="cart-total-price">
+                S/ {{ totalTicketsPrice.toFixed(2) }}
+              </span>
+            </div>
+
+            <button class="btn btn-primary btn-block"
+                    style="margin-top:16px"
+                    (click)="goToStep2()"
+                    [disabled]="selectedSeats.length === 0">
+              <i class="ti ti-arrow-right"></i>
+              Continuar
+            </button>
+
+            <button class="btn btn-outline btn-block"
+                    style="margin-top:8px"
+                    *ngIf="selectedSeats.length > 0"
+                    (click)="selectedSeats = []; clearTimer()">
+              <i class="ti ti-x"></i> Limpiar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PASO 2: DULCERÍA ===== -->
+    <div *ngIf="step === 2">
+      <div style="text-align:center; margin-bottom:24px">
+        <h2 style="font-size:1.3rem; margin-bottom:8px">
+          🍿 ¿Deseas agregar algo de dulcería?
+        </h2>
+        <p style="color:var(--text-muted)">
+          Agrega productos al carrito o continúa sin dulcería
+        </p>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 300px;
+                  gap:24px">
+        <!-- PRODUCTOS -->
+        <div class="snacks-grid">
+          <div class="snack-card" *ngFor="let product of snackProducts">
+            <div class="snack-icon">
+              {{ getSnackIcon(product.category) }}
+            </div>
+            <div class="snack-name">{{ product.name }}</div>
+            <div class="snack-desc">{{ product.description }}</div>
+            <div class="snack-footer">
+              <div class="snack-price">S/ {{ product.price }}</div>
+              <div class="snack-qty">
+                <button class="qty-btn"
+                        (click)="removeSnack(product)"
+                        [disabled]="getQuantity(product.id) === 0">
+                  −
+                </button>
+                <span class="qty-num">
+                  {{ getQuantity(product.id) }}
+                </span>
+                <button class="qty-btn" (click)="addSnack(product)">
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARRITO DULCERÍA -->
+        <div>
+          <div class="cart-panel">
+            <div class="cart-title">
+              <i class="ti ti-shopping-cart"></i> Mi Pedido
+            </div>
+
+            <div *ngFor="let item of snackCart" class="cart-item">
+              <div>
+                <div class="cart-item-name">
+                  {{ item.product.name }}
+                </div>
+                <div style="color:var(--text-muted); font-size:0.75rem">
+                  x{{ item.quantity }}
+                </div>
+              </div>
+              <span class="cart-item-price">
+                S/ {{ (item.product.price * item.quantity).toFixed(2) }}
+              </span>
+            </div>
+
+            <div *ngIf="snackCart.length === 0"
+                 style="text-align:center; color:var(--text-muted);
+                        padding:16px; font-size:0.85rem">
+              <i class="ti ti-shopping-cart-off"
+                 style="font-size:2rem; display:block;
+                        margin-bottom:8px"></i>
+              Sin productos
+            </div>
+
+            <div class="cart-total" *ngIf="snackCart.length > 0">
+              <span>Subtotal</span>
+              <span class="cart-total-price">
+                S/ {{ snackTotal.toFixed(2) }}
+              </span>
+            </div>
+
+            <button class="btn btn-primary btn-block"
+                    style="margin-top:16px"
+                    (click)="goToStep3()"
+                    [disabled]="snackCart.length === 0">
+              <i class="ti ti-arrow-right"></i>
+              Agregar y Continuar
+            </button>
+
+            <button class="btn btn-outline btn-block"
+                    style="margin-top:8px"
+                    (click)="skipSnacks()">
+              <i class="ti ti-arrow-right"></i>
+              Continuar sin dulcería
+            </button>
+
+            <button class="btn btn-outline btn-block"
+                    style="margin-top:8px"
+                    (click)="goBack()">
+              <i class="ti ti-arrow-left"></i>
+              Volver a asientos
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PASO 3: CONFIRMACIÓN ===== -->
+    <div *ngIf="step === 3">
+      <div style="max-width:500px; margin:0 auto">
+        <div class="cart-panel">
+          <div class="cart-title">
+            <i class="ti ti-receipt"></i> Resumen de Compra
+          </div>
+
+          <!-- BOLETOS -->
+          <div style="margin-bottom:16px">
+            <div style="font-weight:600; margin-bottom:10px;
+                        font-size:0.88rem; color:var(--silver);
+                        display:flex; align-items:center; gap:6px">
+              <i class="ti ti-ticket"></i> Boletos
+            </div>
+            <div *ngFor="let seat of selectedSeats"
+                 class="cart-item">
+              <span class="cart-item-name">
+                {{ showing.movieTitle }} — Asiento {{ seat }}
+              </span>
+              <span class="cart-item-price">
+                S/ {{ showing.price }}
+              </span>
+            </div>
+          </div>
+
+          <!-- DULCERÍA -->
+          <div *ngIf="snackCart.length > 0"
+               style="margin-bottom:16px;
+                      border-top:1px solid var(--gray3);
+                      padding-top:16px">
+            <div style="font-weight:600; margin-bottom:10px;
+                        font-size:0.88rem; color:var(--silver);
+                        display:flex; align-items:center; gap:6px">
+              <i class="ti ti-shopping-cart"></i> Dulcería
+            </div>
+            <div *ngFor="let item of snackCart" class="cart-item">
+              <span class="cart-item-name">
+                {{ item.product.name }} x{{ item.quantity }}
+              </span>
+              <span class="cart-item-price">
+                S/ {{ (item.product.price * item.quantity).toFixed(2) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- TOTAL -->
+          <div style="border-top:1px solid var(--gray3);
+                      padding-top:16px">
+            <div class="cart-item" *ngIf="snackCart.length > 0">
+              <span style="color:var(--text-muted)">
+                Subtotal boletos
+              </span>
+              <span>S/ {{ totalTicketsPrice.toFixed(2) }}</span>
+            </div>
+            <div class="cart-item" *ngIf="snackCart.length > 0">
+              <span style="color:var(--text-muted)">
+                Subtotal dulcería
+              </span>
+              <span>S/ {{ snackTotal.toFixed(2) }}</span>
+            </div>
+            <div class="cart-total">
+              <span>TOTAL</span>
+              <span class="cart-total-price">
+                S/ {{ grandTotal.toFixed(2) }}
+              </span>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-block"
+                  style="margin-top:20px"
+                  (click)="confirmPurchase()"
+                  [disabled]="processing">
+            <i class="ti ti-credit-card"></i>
+            {{ processing ? 'Procesando...' : 'Confirmar Compra' }}
+          </button>
+
+          <button class="btn btn-outline btn-block"
+                  style="margin-top:8px"
+                  (click)="goBack()"
+                  [disabled]="processing">
+            <i class="ti ti-arrow-left"></i> Volver
+          </button>
+
+          <p style="text-align:center; color:var(--text-muted);
+                    font-size:0.75rem; margin-top:12px">
+            <i class="ti ti-lock"></i> Pago seguro garantizado
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

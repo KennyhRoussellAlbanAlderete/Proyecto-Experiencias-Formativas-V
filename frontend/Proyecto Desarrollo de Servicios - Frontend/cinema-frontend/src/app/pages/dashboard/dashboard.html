@@ -1,0 +1,142 @@
+<div class="app-layout">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <h1>Dashboard</h1>
+        <p>Bienvenido al sistema de gestión de cine</p>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-movie"></i></div>
+        <div class="stat-info">
+          <h3>{{ totalMovies }}</h3>
+          <p>Películas</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-calendar-event"></i></div>
+        <div class="stat-info">
+          <h3>{{ totalShowings }}</h3>
+          <p>Funciones</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-ticket"></i></div>
+        <div class="stat-info">
+          <h3>{{ totalTickets }}</h3>
+          <p>Boletos vendidos</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-shopping-cart"></i></div>
+        <div class="stat-info">
+          <h3>{{ totalSnacks }}</h3>
+          <p>Productos dulcería</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-door-enter"></i></div>
+        <div class="stat-info">
+          <h3>{{ totalAccess }}</h3>
+          <p>Accesos validados</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-users"></i></div>
+        <div class="stat-info">
+          <h3>{{ totalUsers }}</h3>
+          <p>Usuarios</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ULTIMAS TRANSACCIONES -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px">
+
+      <!-- Ultimos boletos -->
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="ti ti-ticket"></i> Últimos Boletos</h3>
+          <a routerLink="/tickets"
+             class="btn btn-sm btn-info">
+            <i class="ti ti-arrow-right"></i> Ver todos
+          </a>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Película</th>
+                <th>Asiento</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let ticket of lastTickets">
+                <td>{{ ticket.movieTitle }}</td>
+                <td>{{ ticket.seat }}</td>
+                <td>
+                  <span class="badge"
+                        [ngClass]="getBadgeClass(ticket.status)">
+                    {{ ticket.status }}
+                  </span>
+                </td>
+              </tr>
+              <tr *ngIf="lastTickets.length === 0">
+                <td colspan="3"
+                    style="text-align:center; color:#aaa">
+                  Sin datos
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Ultimos accesos -->
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="ti ti-door-enter"></i> Últimos Accesos</h3>
+          <a routerLink="/access"
+             class="btn btn-sm btn-info">
+            <i class="ti ti-arrow-right"></i> Ver todos
+          </a>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Película</th>
+                <th>Asiento</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let log of lastAccess">
+                <td>{{ log.movieTitle }}</td>
+                <td>{{ log.seat }}</td>
+                <td>
+                  <span class="badge"
+                        [ngClass]="getBadgeClass(log.status)">
+                    {{ log.status }}
+                  </span>
+                </td>
+              </tr>
+              <tr *ngIf="lastAccess.length === 0">
+                <td colspan="3"
+                    style="text-align:center; color:#aaa">
+                  Sin datos
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>

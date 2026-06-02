@@ -1,0 +1,46 @@
+<div class="login-page">
+  <div class="login-card">
+
+    <div class="login-logo">
+  <h1>
+    <span class="red">CINE</span><span class="silver">SYSTEM</span>
+  </h1>
+  <p>Sistema de Gestión de Cine</p>
+</div>
+
+    <div class="alert alert-danger" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+
+    <div class="form-group">
+      <label>Usuario</label>
+      <input
+        type="text"
+        [(ngModel)]="credentials.username"
+        (keypress)="onEnter($event)"
+        placeholder="Ingresa tu usuario"/>
+    </div>
+
+    <div class="form-group">
+      <label>Contraseña</label>
+      <input
+        type="password"
+        [(ngModel)]="credentials.password"
+        (keypress)="onEnter($event)"
+        placeholder="Ingresa tu contraseña"/>
+    </div>
+
+    <button
+      class="btn btn-primary btn-block"
+      (click)="login()"
+      [disabled]="loading">
+      {{ loading ? 'Iniciando sesión...' : 'Iniciar Sesión' }}
+    </button>
+
+    <p style="text-align:center; margin-top:20px;
+               color:#aaa; font-size:0.8rem;">
+      Sistema de Cine v1.0
+    </p>
+
+  </div>
+</div>

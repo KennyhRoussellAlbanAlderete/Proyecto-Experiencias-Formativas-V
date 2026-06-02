@@ -1,0 +1,159 @@
+<app-navbar></app-navbar>
+
+<div class="page-wrapper">
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>Bienvenido a <span>CINESYSTEM</span></h1>
+    <p>Compra tus boletos en línea y disfruta la mejor experiencia de cine</p>
+  </div>
+
+  <!-- CARTELERA -->
+  <div class="section">
+
+    <!-- FILTROS -->
+    <div class="section-header">
+      <div class="section-title">
+        <i class="ti ti-movie"></i> Cartelera
+      </div>
+      <span style="color:var(--text-muted); font-size:0.85rem">
+        {{ filteredMovies.length }} película(s)
+      </span>
+    </div>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap;
+                margin-bottom:28px">
+      <button *ngFor="let genre of genres"
+              class="btn"
+              [ngClass]="selectedGenre === genre
+                ? 'btn-primary' : 'btn-outline'"
+              (click)="setGenre(genre)">
+        {{ genre }}
+      </button>
+    </div>
+
+    <!-- LOADING -->
+    <div *ngIf="loading" class="empty-state">
+      <i class="ti ti-loader"></i>
+      <p>Cargando cartelera...</p>
+    </div>
+
+    <!-- PELÍCULAS -->
+    <div class="movies-grid" *ngIf="!loading">
+      <div class="movie-card"
+           *ngFor="let movie of filteredMovies">
+
+        <!-- POSTER -->
+        <div class="movie-poster">
+          <img *ngIf="movie.imageUrl"
+               [src]="movie.imageUrl"
+               [alt]="movie.title"
+               style="width:100%; height:100%; object-fit:cover"/>
+          <div *ngIf="!movie.imageUrl"
+               style="width:100%; height:100%; display:flex;
+                      align-items:center; justify-content:center;
+                      font-size:5rem; background:var(--gray3)">
+            {{ getMovieIcon(movie.genre) }}
+          </div>
+
+          <!-- OVERLAY SIEMPRE VISIBLE -->
+          <div style="position:absolute; top:0; left:0; right:0;
+                      bottom:0; background:linear-gradient(
+                        0deg,
+                        rgba(0,0,0,0.85) 0%,
+                        rgba(0,0,0,0.2) 50%,
+                        transparent 100%);
+                      display:flex; flex-direction:column;
+                      justify-content:flex-end; padding:14px">
+
+            <!-- GÉNERO BADGE -->
+            <div style="margin-bottom:6px">
+              <span class="badge badge-info"
+                    style="font-size:0.7rem">
+                {{ movie.genre }}
+              </span>
+            </div>
+
+            <!-- TÍTULO -->
+            <div style="font-size:1rem; font-weight:700;
+                        color:white; margin-bottom:4px;
+                        line-height:1.3">
+              {{ movie.title }}
+            </div>
+
+            <!-- DURACIÓN -->
+            <div style="color:rgba(255,255,255,0.7);
+                        font-size:0.78rem;
+                        display:flex; align-items:center; gap:4px">
+              <i class="ti ti-clock"></i>
+              {{ movie.duration }} min
+            </div>
+          </div>
+
+          <!-- HOVER OVERLAY -->
+          <div class="movie-hover-overlay">
+            <p style="color:rgba(255,255,255,0.8);
+                      font-size:0.82rem; line-height:1.5;
+                      margin-bottom:14px; text-align:center;
+                      padding:0 10px">
+              {{ movie.description ||
+                 'Haz clic para ver las funciones disponibles' }}
+            </p>
+            <a [routerLink]="['/movie', movie.id]"
+               *ngIf="hasShowings(movie.title)"
+               class="btn btn-primary"
+               style="width:80%; justify-content:center">
+              <i class="ti ti-ticket"></i> Comprar
+            </a>
+            <span *ngIf="!hasShowings(movie.title)"
+                  style="color:rgba(255,255,255,0.5);
+                         font-size:0.78rem">
+              <i class="ti ti-clock"></i>
+              Sin funciones disponibles
+            </span>
+          </div>
+        </div>
+
+        <!-- FUNCIONES DISPONIBLES -->
+        <div *ngIf="hasShowings(movie.title)"
+             style="padding:10px 14px;
+                    background:rgba(227,0,27,0.08);
+                    border-top:1px solid rgba(227,0,27,0.2);
+                    display:flex; align-items:center;
+                    justify-content:space-between">
+          <span style="color:var(--text-muted); font-size:0.75rem;
+                       display:flex; align-items:center; gap:4px">
+            <i class="ti ti-calendar-event"
+               style="color:var(--primary)"></i>
+            {{ getShowingCount(movie.title) }} función(es)
+          </span>
+          <a [routerLink]="['/movie', movie.id]"
+             style="color:var(--primary); font-size:0.78rem;
+                    font-weight:600; display:flex;
+                    align-items:center; gap:4px">
+            Ver horarios
+            <i class="ti ti-arrow-right"></i>
+          </a>
+        </div>
+        <div *ngIf="!hasShowings(movie.title)"
+             style="padding:10px 14px;
+                    background:rgba(255,255,255,0.03);
+                    border-top:1px solid var(--gray3);
+                    display:flex; align-items:center; gap:6px">
+          <i class="ti ti-calendar-off"
+             style="color:var(--text-muted); font-size:0.9rem"></i>
+          <span style="color:var(--text-muted); font-size:0.75rem">
+            Sin funciones disponibles
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- EMPTY -->
+    <div *ngIf="!loading && filteredMovies.length === 0"
+         class="empty-state">
+      <i class="ti ti-movie-off"></i>
+      <p>No hay películas disponibles</p>
+    </div>
+  </div>
+</div>

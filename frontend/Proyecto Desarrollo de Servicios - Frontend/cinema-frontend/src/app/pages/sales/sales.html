@@ -1,0 +1,343 @@
+<div class="app-layout">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <h1><i class="ti ti-receipt"></i> Ventas</h1>
+        <p>Registro automático de ventas del sistema</p>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center">
+        <span style="color:var(--text-muted); font-size:0.82rem">
+          <i class="ti ti-info-circle"></i>
+          Las ventas se registran automáticamente
+        </span>
+        <button class="btn btn-outline btn-sm" (click)="loadSales()">
+          <i class="ti ti-refresh"></i> Actualizar
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="alertMessage" class="alert" [ngClass]="'alert-' + alertType">
+      {{ alertMessage }}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3><i class="ti ti-receipt"></i> Lista de Ventas</h3>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Cliente</th>
+              <th>Cajero</th>
+              <th>Tipo</th>
+              <th>Total</th>
+              <th>Estado</th>
+              <th>Fecha</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let sale of sales">
+              <td>#{{ sale.id }}</td>
+              <td><strong>{{ sale.username }}</strong></td>
+              <td>{{ sale.cashierName }}</td>
+              <td>
+                <span class="badge" [ngClass]="getSaleTypeBadge(sale.saleType)">
+                  {{ sale.saleType }}
+                </span>
+              </td>
+              <td><strong>S/ {{ sale.total }}</strong></td>
+              <td>
+                <span class="badge" [ngClass]="getBadgeClass(sale.status)">
+                  {{ sale.status }}
+                </span>
+              </td>
+              <td>{{ sale.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <button class="btn btn-info btn-sm" (click)="viewDetail(sale)" title="Ver Detalle">
+                  <i class="ti ti-eye"></i>
+                </button>
+                <button class="btn btn-outline btn-sm" (click)="printSale(sale)" title="Imprimir / Generar PDF">
+                  <i class="ti ti-printer"></i>
+                </button>
+                <button *ngIf="sale.status === 'COMPLETED'" class="btn btn-warning btn-sm" (click)="cancelSale(sale.id)">
+                  <i class="ti ti-ban"></i>
+                </button>
+                <button class="btn btn-danger btn-sm" (click)="deleteSale(sale.id)">
+                  <i class="ti ti-trash"></i>
+                </button>
+              </td>
+            </tr>
+            <tr *ngFor="let sale of sales"></tr>
+            <tr *ngIf="sales.length === 0">
+              <td colspan="8" style="text-align:center; color:#aaa">
+                No hay ventas registradas
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" [ngClass]="{active: showModal}">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <h3><i class="ti ti-receipt"></i> Nueva Venta</h3>
+      <button class="modal-close" (click)="closeModal()">✕</button>
+    </div>
+
+    <div class="form-group">
+      <label>Cliente</label>
+      <select [(ngModel)]="saleRequest.userId">
+        <option *ngFor="let user of users" [value]="user.id">
+          {{ user.username }} ({{ user.role }})
+        </option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Cajero</label>
+      <select [(ngModel)]="saleRequest.cashierId">
+        <option *ngFor="let user of users" [value]="user.id">
+          {{ user.username }} ({{ user.role }})
+        </option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Boletos (selecciona uno o más)</label>
+      <div style="max-height:160px; overflow-y:auto; background:var(--gray3); border-radius:7px; border:1px solid var(--gray4)">
+        <div *ngFor="let ticket of tickets" (click)="toggleTicket(ticket.id)"
+             style="padding:10px 14px; cursor:pointer; border-bottom:1px solid var(--gray4); display:flex; justify-content:space-between; align-items:center; transition:background 0.2s"
+             [style.background]="isTicketSelected(ticket.id) ? 'rgba(227,0,27,0.15)' : 'transparent'">
+          <div>
+            <div style="font-size:0.88rem; font-weight:600">
+              {{ ticket.movieTitle }} — Asiento {{ ticket.seat }}
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-muted)">
+              {{ ticket.room }} | {{ ticket.showDate }} {{ ticket.showTime }}
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px">
+            <span style="color:var(--primary); font-weight:700">
+              S/ {{ ticket.price }}
+            </span>
+            <i class="ti" [ngClass]="isTicketSelected(ticket.id) ? 'ti-circle-check' : 'ti-circle'"
+               [style.color]="isTicketSelected(ticket.id) ? 'var(--primary)' : 'var(--text-muted)'"></i>
+          </div>
+        </div>
+        <div *ngIf="tickets.length === 0" style="padding:16px; text-align:center; color:var(--text-muted); font-size:0.85rem">
+          No hay boletos activos disponibles
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Orden de Dulcería (opcional)</label>
+      <select [(ngModel)]="saleRequest.snackOrderId">
+        <option [value]="null">— Ninguna —</option>
+        <option *ngFor="let order of snackOrders" [value]="order.id">
+          Orden #{{ order.id }} — {{ order.username }} — S/ {{ order.total }}
+        </option>
+      </select>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-danger" (click)="closeModal()">
+        <i class="ti ti-x"></i> Cancelar
+      </button>
+      <button class="btn btn-success" (click)="saveSale()">
+        <i class="ti ti-device-floppy"></i> Registrar Venta
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" [ngClass]="{active: showDetailModal}">
+  <div class="modal" style="max-width:550px" *ngIf="selectedSale">
+    <div class="modal-header">
+      <h3><i class="ti ti-receipt"></i> Venta #{{ selectedSale.id }}</h3>
+      <button class="modal-close" (click)="closeDetailModal()">✕</button>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px">
+      <div>
+        <div style="color:var(--text-muted); font-size:0.78rem">Cliente</div>
+        <div style="font-weight:600">{{ selectedSale.username }}</div>
+      </div>
+      <div>
+        <div style="color:var(--text-muted); font-size:0.78rem">Cajero</div>
+        <div style="font-weight:600">{{ selectedSale.cashierName }}</div>
+      </div>
+      <div>
+        <div style="color:var(--text-muted); font-size:0.78rem">Tipo</div>
+        <span class="badge" [ngClass]="getSaleTypeBadge(selectedSale.saleType)">
+          {{ selectedSale.saleType }}
+        </span>
+      </div>
+      <div>
+        <div style="color:var(--text-muted); font-size:0.78rem">Estado</div>
+        <span class="badge" [ngClass]="getBadgeClass(selectedSale.status)">
+          {{ selectedSale.status }}
+        </span>
+      </div>
+      <div>
+        <div style="color:var(--text-muted); font-size:0.78rem">Fecha</div>
+        <div>{{ selectedSale.createdAt | date:'dd/MM/yyyy HH:mm' }}</div>
+      </div>
+      <div>
+        <div style="color:var(--text-muted); font-size:0.78rem">Total General</div>
+        <div style="font-size:1.2rem; font-weight:700; color:var(--primary)">
+          S/ {{ selectedSale.total }}
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="hasTickets()">
+      <div style="font-weight:600; margin-bottom:8px; display:flex; align-items:center; gap:8px">
+        <i class="ti ti-ticket" style="color:var(--primary)"></i>
+        Boletos
+      </div>
+      <div *ngFor="let t of selectedSale.tickets"
+           style="background:var(--gray3); border-radius:7px; padding:10px 14px; margin-bottom:8px; display:flex; justify-content:space-between">
+        <div>
+          <div style="font-size:0.88rem; font-weight:600">{{ t.movieTitle }}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted)">
+            {{ t.room }} | {{ t.showDate }} {{ t.showTime }} | Asiento {{ t.seat }}
+          </div>
+        </div>
+        <div style="color:var(--primary); font-weight:700">
+          S/ {{ t.price }}
+        </div>
+      </div>
+      
+      <div style="display:flex; justify-content:flex-end; padding:4px 14px; font-size:0.82rem; color:var(--text-muted); margin-bottom:12px">
+        Subtotal boletos: 
+        <strong style="margin-left:6px; color:var(--white)">
+          S/ {{ getTicketsSubtotal(selectedSale.tickets) }}
+        </strong>
+      </div>
+    </div>
+
+    <div *ngIf="hasSnacks()" style="margin-top:12px">
+      <div style="font-weight:600; margin-bottom:8px; display:flex; align-items:center; gap:8px">
+        <i class="ti ti-shopping-cart" style="color:var(--primary)"></i>
+        Dulcería
+      </div>
+      <div *ngFor="let snack of selectedSale.snacks">
+        <div *ngIf="snack.items && snack.items.length > 0">
+          <div *ngFor="let item of snack.items"
+               style="background:var(--gray3); border-radius:7px; padding:10px 14px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center">
+            <div>
+              <div style="font-size:0.88rem; font-weight:600">{{ item.productName }}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted)">
+                {{ item.quantity }} x S/ {{ item.unitPrice }}
+              </div>
+            </div>
+            <div style="color:var(--primary); font-weight:700">
+              S/ {{ item.subtotal }}
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; padding:4px 14px; font-size:0.82rem; color:var(--text-muted)">
+            Subtotal orden: <strong style="margin-left:6px; color:var(--white)">S/ {{ snack.total }}</strong>
+          </div>
+        </div>
+
+        <div *ngIf="!snack.items || snack.items.length === 0"
+             style="background:var(--gray3); border-radius:7px; padding:10px 14px; margin-bottom:8px; display:flex; justify-content:space-between">
+          <span style="font-size:0.88rem">Orden #{{ snack.snackOrderId }}</span>
+          <span style="color:var(--primary); font-weight:700">S/ {{ snack.total }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="showPrintModal && selectedSale" class="print-only">
+  <div style="font-family:'Segoe UI',sans-serif; max-width:400px; margin:0 auto; padding:20px; color:#000">
+    <div style="text-align:center; margin-bottom:20px">
+      <h2 style="font-size:1.5rem; font-weight:900; letter-spacing:2px; margin:0">CINESYSTEM</h2>
+      <p style="color:#666; font-size:0.82rem; margin:4px 0">Comprobante de Venta</p>
+      <hr style="border:1px dashed #ccc; margin:12px 0"/>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <div style="display:flex; justify-content:space-between; margin-bottom:6px">
+        <span style="color:#666; font-size:0.85rem">Venta #</span>
+        <span style="font-weight:600">{{ selectedSale.id }}</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-bottom:6px">
+        <span style="color:#666; font-size:0.85rem">Cliente</span>
+        <span style="font-weight:600">{{ selectedSale.username }}</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-bottom:6px">
+        <span style="color:#666; font-size:0.85rem">Cajero</span>
+        <span>{{ selectedSale.cashierName }}</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-bottom:6px">
+        <span style="color:#666; font-size:0.85rem">Fecha</span>
+        <span>{{ selectedSale.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+      </div>
+    </div>
+
+    <hr style="border:1px dashed #ccc; margin:12px 0"/>
+
+    <div *ngIf="hasTickets()" style="margin-bottom:12px">
+      <div style="font-weight:700; margin-bottom:8px">🎟️ Boletos</div>
+      <div *ngFor="let t of selectedSale.tickets" style="margin-bottom:8px; padding:8px; background:#f5f5f5; border-radius:4px">
+        <div style="font-weight:600">{{ t.movieTitle }}</div>
+        <div style="font-size:0.8rem; color:#666">{{ t.room }} | {{ t.showDate }} {{ t.showTime }}</div>
+        <div style="display:flex; justify-content:space-between; margin-top:4px">
+          <span style="font-size:0.85rem">Asiento <strong>{{ t.seat }}</strong></span>
+          <span style="font-weight:700">S/ {{ t.price }}</span>
+        </div>
+      </div>
+      
+      <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:#555; padding: 4px 8px;">
+        <span>Subtotal Boletos:</span>
+        <span style="font-weight:600">S/ {{ getTicketsSubtotal(selectedSale.tickets) }}</span>
+      </div>
+    </div>
+
+    <div *ngIf="hasSnacks()" style="margin-bottom:12px">
+      <div style="font-weight:700; margin-bottom:8px">🍿 Dulcería</div>
+      <div *ngFor="let snack of selectedSale.snacks">
+        <div *ngIf="snack.items && snack.items.length > 0">
+          <div *ngFor="let item of snack.items" style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #eee">
+            <div>
+              <span style="font-size:0.85rem; font-weight:600">{{ item.productName }}</span>
+              <span style="font-size:0.78rem; color:#666; margin-left:8px">x{{ item.quantity }}</span>
+            </div>
+            <span style="font-weight:600">S/ {{ item.subtotal }}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:#555; padding: 4px 0;">
+            <span>Subtotal Dulcería:</span>
+            <span style="font-weight:600">S/ {{ snack.total }}</span>
+          </div>
+        </div>
+        <div *ngIf="!snack.items || snack.items.length === 0" style="display:flex; justify-content:space-between; padding:5px 0">
+          <span>Orden #{{ snack.snackOrderId }}</span>
+          <span style="font-weight:700">S/ {{ snack.total }}</span>
+        </div>
+      </div>
+    </div>
+
+    <hr style="border:1px dashed #ccc; margin:12px 0"/>
+
+    <div style="display:flex; justify-content:space-between; font-size:1.1rem; font-weight:700">
+      <span>TOTAL</span>
+      <span>S/ {{ selectedSale.total }}</span>
+    </div>
+
+    <div style="text-align:center; margin-top:20px; color:#666; font-size:0.78rem">
+      <p>¡Gracias por su preferencia!</p>
+      <p>Disfrute la función 🎬</p>
+    </div>
+  </div>
+</div>

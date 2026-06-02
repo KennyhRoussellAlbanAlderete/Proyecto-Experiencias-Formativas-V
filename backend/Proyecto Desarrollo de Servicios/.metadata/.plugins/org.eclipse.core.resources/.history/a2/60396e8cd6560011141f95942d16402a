@@ -1,0 +1,5 @@
+package com.cinema.system.controller;
+
+public class SaleController {
+
+}

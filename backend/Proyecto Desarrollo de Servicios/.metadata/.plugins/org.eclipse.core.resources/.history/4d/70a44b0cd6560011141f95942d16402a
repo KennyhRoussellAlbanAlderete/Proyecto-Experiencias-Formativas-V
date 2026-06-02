@@ -1,0 +1,5 @@
+package com.cinema.system.entity;
+
+public class SaleSnack {
+
+}

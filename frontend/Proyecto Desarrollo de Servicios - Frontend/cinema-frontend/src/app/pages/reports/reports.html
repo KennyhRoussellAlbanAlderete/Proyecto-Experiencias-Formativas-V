@@ -1,0 +1,314 @@
+<div class="app-layout">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <h1><i class="ti ti-chart-bar"></i> Reportes</h1>
+        <p>Estadísticas y análisis del sistema</p>
+      </div>
+      <button class="btn btn-primary"
+              (click)="generatePdf()"
+              [disabled]="loading || generatingPdf">
+        <i class="ti ti-file-type-pdf"></i>
+        {{ generatingPdf ? 'Generando PDF...' : 'Exportar PDF' }}
+      </button>
+    </div>
+
+    <!-- LOADING -->
+    <div *ngIf="loading"
+         style="text-align:center; padding:60px;
+                color:var(--text-muted)">
+      <i class="ti ti-loader"
+         style="font-size:2rem; display:block;
+                margin-bottom:12px"></i>
+      Cargando reportes...
+    </div>
+
+    <!-- CONTENIDO DEL REPORTE -->
+    <div id="reportContent" *ngIf="!loading">
+
+      <!-- ENCABEZADO DEL REPORTE -->
+      <div style="background:var(--gray2); border-radius:10px;
+                  padding:20px 24px; margin-bottom:20px;
+                  border:1px solid var(--gray3);
+                  display:flex; justify-content:space-between;
+                  align-items:center">
+        <div>
+          <h2 style="font-size:1.3rem; font-weight:700;
+                     margin-bottom:4px">
+            <span style="color:var(--primary)">CINE</span>
+            <span style="color:var(--silver)">SYSTEM</span>
+            — Reporte General
+          </h2>
+          <p style="color:var(--text-muted); font-size:0.82rem">
+            Generado el {{ reportDate }}
+          </p>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:1.8rem; font-weight:700;
+                      color:var(--primary)">
+            S/ {{ totalRevenue | number:'1.2-2' }}
+          </div>
+          <div style="color:var(--text-muted); font-size:0.82rem">
+            Ingresos Totales
+          </div>
+        </div>
+      </div>
+
+      <!-- STATS PRINCIPALES -->
+      <div class="stats-grid" style="margin-bottom:20px">
+        <div class="stat-card">
+          <div class="stat-icon"><i class="ti ti-receipt"></i></div>
+          <div class="stat-info">
+            <h3>{{ totalSales }}</h3>
+            <p>Total Ventas</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon"><i class="ti ti-ticket"></i></div>
+          <div class="stat-info">
+            <h3>{{ totalTicketsSold }}</h3>
+            <p>Boletos Vendidos</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i class="ti ti-shopping-cart"></i>
+          </div>
+          <div class="stat-info">
+            <h3>{{ totalSnackOrders }}</h3>
+            <p>Órdenes Dulcería</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon"><i class="ti ti-users"></i></div>
+          <div class="stat-info">
+            <h3>{{ totalUsers }}</h3>
+            <p>Usuarios</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon"><i class="ti ti-movie"></i></div>
+          <div class="stat-info">
+            <h3>{{ totalMovies }}</h3>
+            <p>Películas</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon"><i class="ti ti-cash"></i></div>
+          <div class="stat-info">
+            <h3>S/ {{ totalRevenue | number:'1.2-2' }}</h3>
+            <p>Ingresos</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr;
+                  gap:20px; margin-bottom:20px">
+
+        <!-- VENTAS POR TIPO -->
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ti ti-chart-donut"></i> Ventas por Tipo</h3>
+          </div>
+          <div style="padding:20px">
+            <div style="margin-bottom:16px">
+              <div style="display:flex; justify-content:space-between;
+                          margin-bottom:6px; font-size:0.88rem">
+                <span>
+                  <i class="ti ti-ticket" style="color:#17a2b8"></i>
+                  Solo Boletos
+                </span>
+                <strong>{{ ticketSales }}</strong>
+              </div>
+              <div style="height:8px; background:var(--gray3);
+                          border-radius:4px; overflow:hidden">
+                <div style="height:100%; background:#17a2b8;
+                             border-radius:4px"
+                     [style.width]="getBarWidth(ticketSales,
+                       ticketSales + snackSales + mixedSales)">
+                </div>
+              </div>
+            </div>
+            <div style="margin-bottom:16px">
+              <div style="display:flex; justify-content:space-between;
+                          margin-bottom:6px; font-size:0.88rem">
+                <span>
+                  <i class="ti ti-shopping-cart"
+                     style="color:#ffc107"></i>
+                  Solo Dulcería
+                </span>
+                <strong>{{ snackSales }}</strong>
+              </div>
+              <div style="height:8px; background:var(--gray3);
+                          border-radius:4px; overflow:hidden">
+                <div style="height:100%; background:#ffc107;
+                             border-radius:4px"
+                     [style.width]="getBarWidth(snackSales,
+                       ticketSales + snackSales + mixedSales)">
+                </div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between;
+                          margin-bottom:6px; font-size:0.88rem">
+                <span>
+                  <i class="ti ti-receipt"
+                     style="color:var(--primary)"></i>
+                  Mixtas
+                </span>
+                <strong>{{ mixedSales }}</strong>
+              </div>
+              <div style="height:8px; background:var(--gray3);
+                          border-radius:4px; overflow:hidden">
+                <div style="height:100%; background:var(--primary);
+                             border-radius:4px"
+                     [style.width]="getBarWidth(mixedSales,
+                       ticketSales + snackSales + mixedSales)">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PELÍCULAS MÁS VENDIDAS -->
+        <div class="card">
+          <div class="card-header">
+            <h3>
+              <i class="ti ti-movie"></i> Películas más Vendidas
+            </h3>
+          </div>
+          <div style="padding:20px">
+            <div *ngFor="let movie of topMovies; let i = index"
+                 style="margin-bottom:14px">
+              <div style="display:flex; justify-content:space-between;
+                          margin-bottom:6px; font-size:0.88rem">
+                <span>
+                  <strong style="color:var(--primary)">
+                    #{{ i + 1 }}
+                  </strong>
+                  {{ movie.title }}
+                </span>
+                <span style="color:var(--text-muted)">
+                  {{ movie.count }} boleto(s)
+                </span>
+              </div>
+              <div style="height:8px; background:var(--gray3);
+                          border-radius:4px; overflow:hidden">
+                <div style="height:100%; background:var(--primary);
+                             border-radius:4px"
+                     [style.width]="getBarWidth(movie.count,
+                       topMovies[0]?.count || 1)">
+                </div>
+              </div>
+              <div style="text-align:right; font-size:0.75rem;
+                          color:var(--primary); margin-top:3px">
+                S/ {{ movie.revenue | number:'1.2-2' }}
+              </div>
+            </div>
+            <div *ngIf="topMovies.length === 0"
+                 style="text-align:center; color:var(--text-muted);
+                        padding:20px; font-size:0.88rem">
+              Sin datos disponibles
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr;
+                  gap:20px">
+
+        <!-- PRODUCTOS MÁS SOLICITADOS -->
+        <div class="card">
+          <div class="card-header">
+            <h3>
+              <i class="ti ti-shopping-cart"></i>
+              Productos más Solicitados
+            </h3>
+          </div>
+          <div style="padding:20px">
+            <div *ngFor="let snack of topSnacks; let i = index"
+                 style="margin-bottom:14px">
+              <div style="display:flex; justify-content:space-between;
+                          margin-bottom:6px; font-size:0.88rem">
+                <span>
+                  <strong style="color:var(--silver)">
+                    #{{ i + 1 }}
+                  </strong>
+                  {{ snack.name }}
+                </span>
+                <span style="color:var(--text-muted)">
+                  {{ snack.quantity }} unidad(es)
+                </span>
+              </div>
+              <div style="height:8px; background:var(--gray3);
+                          border-radius:4px; overflow:hidden">
+                <div style="height:100%; background:var(--silver);
+                             border-radius:4px"
+                     [style.width]="getBarWidth(snack.quantity,
+                       topSnacks[0]?.quantity || 1)">
+                </div>
+              </div>
+            </div>
+            <div *ngIf="topSnacks.length === 0"
+                 style="text-align:center; color:var(--text-muted);
+                        padding:20px; font-size:0.88rem">
+              Sin datos disponibles
+            </div>
+          </div>
+        </div>
+
+        <!-- ÚLTIMAS VENTAS -->
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ti ti-receipt"></i> Últimas Ventas</h3>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Cliente</th>
+                  <th>Tipo</th>
+                  <th>Total</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let sale of recentSales">
+                  <td>#{{ sale.id }}</td>
+                  <td>{{ sale.username }}</td>
+                  <td>
+                    <span class="badge"
+                          [ngClass]="getSaleTypeBadge(sale.saleType)">
+                      {{ sale.saleType }}
+                    </span>
+                  </td>
+                  <td>
+                    <strong style="color:var(--primary)">
+                      S/ {{ sale.total }}
+                    </strong>
+                  </td>
+                  <td>
+                    <span class="badge"
+                          [ngClass]="sale.status === 'COMPLETED'
+                            ? 'badge-success' : 'badge-danger'">
+                      {{ sale.status }}
+                    </span>
+                  </td>
+                </tr>
+                <tr *ngIf="recentSales.length === 0">
+                  <td colspan="5"
+                      style="text-align:center; color:#aaa">
+                    Sin ventas registradas
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>

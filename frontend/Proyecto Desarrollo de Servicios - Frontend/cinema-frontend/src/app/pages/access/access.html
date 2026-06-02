@@ -1,0 +1,149 @@
+<div class="app-layout">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <h1><i class="ti ti-door-enter"></i> Accesos</h1>
+        <p>Validación de acceso a sala</p>
+      </div>
+      <button class="btn btn-success" (click)="openModal()">
+        <i class="ti ti-shield-check"></i> Validar Acceso
+      </button>
+    </div>
+
+    <!-- ALERTA -->
+    <div *ngIf="alertMessage"
+         class="alert"
+         [ngClass]="'alert-' + alertType">
+      {{ alertMessage }}
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-circle-check"></i></div>
+        <div class="stat-info">
+          <h3>{{ totalGranted }}</h3>
+          <p>Accesos Permitidos</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-circle-x"></i></div>
+        <div class="stat-info">
+          <h3>{{ totalDenied }}</h3>
+          <p>Accesos Denegados</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-chart-bar"></i></div>
+        <div class="stat-info">
+          <h3>{{ logs.length }}</h3>
+          <p>Total Validaciones</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLA -->
+    <div class="card">
+      <div class="card-header">
+        <h3><i class="ti ti-door-enter"></i> Registros de Acceso</h3>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Película</th>
+              <th>Sala</th>
+              <th>Asiento</th>
+              <th>Usuario</th>
+              <th>Validado por</th>
+              <th>Fecha/Hora</th>
+              <th>Estado</th>
+              <th>Motivo</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let log of logs">
+              <td>{{ log.id }}</td>
+              <td><strong>{{ log.movieTitle }}</strong></td>
+              <td>{{ log.room }}</td>
+              <td><strong>{{ log.seat }}</strong></td>
+              <td>{{ log.username }}</td>
+              <td>{{ log.validatedBy }}</td>
+              <td>{{ log.validatedAt | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <span class="badge"
+                      [ngClass]="getBadgeClass(log.status)">
+                  {{ log.status }}
+                </span>
+              </td>
+              <td style="color:#aaa; font-size:0.8rem">
+                {{ log.denialReason || '-' }}
+              </td>
+              <td>
+                <button class="btn btn-danger btn-sm"
+                        (click)="deleteLog(log.id)">
+                  <i class="ti ti-trash"></i> Eliminar
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="logs.length === 0">
+              <td colspan="10"
+                  style="text-align:center; color:#aaa">
+                No hay registros de acceso
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" [ngClass]="{active: showModal}">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Validar Acceso</h3>
+      <button class="modal-close" (click)="closeModal()">✕</button>
+    </div>
+
+    <div *ngIf="tickets.length === 0" class="alert alert-danger">
+      No hay boletos activos para validar
+    </div>
+
+    <div class="form-group" *ngIf="tickets.length > 0">
+      <label>Boleto</label>
+      <select [(ngModel)]="accessRequest.ticketId">
+        <option *ngFor="let ticket of tickets" [value]="ticket.id">
+          #{{ ticket.id }} — {{ ticket.movieTitle }}
+          — {{ ticket.room }} — Asiento {{ ticket.seat }}
+          — {{ ticket.username }}
+        </option>
+      </select>
+    </div>
+
+    <div class="form-group" *ngIf="tickets.length > 0">
+      <label>Validado por</label>
+      <select [(ngModel)]="accessRequest.validatedBy">
+        <option *ngFor="let user of users" [value]="user.id">
+          {{ user.username }} ({{ user.role }})
+        </option>
+      </select>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-danger" (click)="closeModal()">
+        <i class="ti ti-x"></i> Cancelar
+      </button>
+      <button class="btn btn-success"
+              *ngIf="tickets.length > 0"
+              (click)="validateAccess()">
+        <i class="ti ti-shield-check"></i> Validar
+      </button>
+    </div>
+  </div>
+</div>
